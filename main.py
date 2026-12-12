@@ -1,4 +1,9 @@
-"""Writes the one-line 'your session has expired' notice to /output/entry.txt."""
+"""Writes the one-line 'your session has expired' notice to /output/entry.txt.
+
+The bounty gate accepts UTF-8 text of 1 to 199 characters, so the line is
+checked against that cap before writing, and the write is atomic (temp file
+plus rename) so a partial file can never be judged.
+"""
 
 import os
 
@@ -7,11 +12,17 @@ LINE = (
     "your cart, and your 3 a.m. habits; you're the only thing we forgot."
 )
 
+MAX_CHARS = 199
+
 
 def main() -> None:
+    if not 1 <= len(LINE) <= MAX_CHARS:
+        raise ValueError(f"line is {len(LINE)} characters, cap is {MAX_CHARS}")
     os.makedirs("/output", exist_ok=True)
-    with open("/output/entry.txt", "w", encoding="utf-8") as f:
+    tmp_path = "/output/.entry.txt.tmp"
+    with open(tmp_path, "w", encoding="utf-8") as f:
         f.write(LINE + "\n")
+    os.replace(tmp_path, "/output/entry.txt")
 
 
 if __name__ == "__main__":
